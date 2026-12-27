@@ -1,0 +1,85 @@
+name: Auto Update NHL Core (Unlimited Runner)
+on:
+  schedule:
+    - cron: '10,40 5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 * * *'
+    - cron: '15 21,22,23,0,1,2,3,4 * * *'
+
+  workflow_dispatch:
+    inputs:
+      retrain:
+        description: 'Принудительно переобучить веса'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: icemetric-core-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Private Core
+        uses: actions/checkout@v4
+        with:
+          repository: Remdigo/icemetric-core-private
+          token: ${{ secrets.CORE_ACCESS_TOKEN }}
+
+      - name: Checkout Public Data Repo
+        uses: actions/checkout@v4
+        with:
+          repository: Remdigo/nhl-analytics
+          token: ${{ secrets.CORE_ACCESS_TOKEN }}
+          path: public_repo
+
+      - name: Copy current data.json and vip.json for archive
+        run: |
+          if [ -f public_repo/data.json ]; then cp public_repo/data.json data.json; fi
+          if [ -f public_repo/vip.json ]; then cp public_repo/vip.json vip.json; fi
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install requests beautifulsoup4 playwright
+          playwright install chromium
+
+      - name: Run IceMetric Engine (NHL)
+        env:
+          FORCE_RETRAIN: ${{ github.event.inputs.retrain || 'false' }}
+        run: python analyzer.py
+
+      - name: Run Shadow Trainer (KHL & AHL)
+        run: python shadow_leagues.py
+
+      - name: Run Shadow Europe (LIIGA & EU)
+        run: python shadow_europe.py
+
+      - name: Fetch Universal Upcoming Schedule (All Leagues)
+        run: python universal_schedule.py
+
+      - name: Merge All Leagues into Vitrina
+        run: python merge_leagues.py
+
+      - name: Save weights in Private Core
+        run: |
+          git config user.name "IceMetric Core"
+          git config user.email "actions@github.com"
+          git add weights*.json shadow_*.json
+          git diff --staged --quiet || (git commit -m "Update weights & shadow leagues" && git pull --rebase -X ours && git push)
+
+      - name: Push data.json and vip.json to Public Repo
+        run: |
+          cp data.json public_repo/data.json
+          cp vip.json public_repo/vip.json
+          cd public_repo
+          git config user.name "IceMetric Bot"
+          git config user.email "actions@github.com"
+          git add data.json vip.json
+          git diff --staged --quiet || (git commit -m "Update multi-league & VIP data" && git pull --rebase -X ours && git push)
