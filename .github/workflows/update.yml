@@ -67,12 +67,18 @@ jobs:
 
       - name: Merge All Leagues into Vitrina
         run: python merge_leagues.py
+      - name: Send VIP Email Alerts
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+        run: python vip_mailer_v44.py
+
 
       - name: Save weights in Private Core
         run: |
           git config user.name "IceMetric Core"
           git config user.email "actions@github.com"
-          git add weights*.json shadow_*.json
+          git add weights*.json shadow_*.json sent_vip_ids.json
           git diff --staged --quiet || (git commit -m "Update weights & shadow leagues" && git pull --rebase -X ours && git push)
 
       - name: Push data.json and vip.json to Public Repo
