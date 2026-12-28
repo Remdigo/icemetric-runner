@@ -78,7 +78,7 @@ jobs:
         run: |
           git config user.name "IceMetric Core"
           git config user.email "actions@github.com"
-          git add weights*.json shadow_*.json sent_vip_ids.json
+          git add weights*.json shadow_*.json sent_vip_ids.json vip_snapshots.json
           git diff --staged --quiet || (git commit -m "Update weights & shadow leagues" && git pull --rebase -X ours && git push)
 
       - name: Push data.json and vip.json to Public Repo
