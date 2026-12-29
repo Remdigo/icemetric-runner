@@ -1,7 +1,7 @@
 name: Auto Update NHL Core (Unlimited Runner)
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/30 * * * *'
 
   workflow_dispatch:
     inputs:
@@ -20,6 +20,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout Private Core
         uses: actions/checkout@v4
@@ -44,10 +45,21 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Cache pip & Playwright
+        uses: actions/cache@v4
+        id: cache-deps
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/ms-playwright
+          key: ${{ runner.os }}-py311-playwright-v1
+
       - name: Install dependencies
         run: |
           pip install requests beautifulsoup4 playwright
-          playwright install chromium
+          if [ "${{ steps.cache-deps.outputs.cache-hit }}" != 'true' ]; then
+            playwright install chromium
+          fi
 
       - name: Run IceMetric Engine (NHL)
         env:
@@ -65,12 +77,12 @@ jobs:
 
       - name: Merge All Leagues into Vitrina
         run: python merge_leagues.py
+
       - name: Send VIP Email Alerts
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
         run: python vip_mailer_v44.py
-
 
       - name: Save weights in Private Core
         run: |
