@@ -78,6 +78,9 @@ jobs:
       - name: Merge All Leagues into Vitrina
         run: python merge_leagues.py
 
+      - name: Sync Club Logos
+        run: python fetch_logos.py
+
       - name: Send VIP Email Alerts
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
@@ -98,5 +101,5 @@ jobs:
           cd public_repo
           git config user.name "IceMetric Bot"
           git config user.email "actions@github.com"
-          git add data.json vip.json
+          git add data.json vip.json logos/
           git diff --staged --quiet || (git commit -m "Update multi-league & VIP data" && git pull --rebase -X ours && git push)
