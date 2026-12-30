@@ -75,11 +75,11 @@ jobs:
       - name: Fetch Universal Upcoming Schedule (All Leagues)
         run: python universal_schedule.py
 
-      - name: Merge All Leagues into Vitrina
-        run: python merge_leagues.py
-
       - name: Sync Club Logos
         run: python fetch_logos.py
+
+      - name: Merge All Leagues into Vitrina
+        run: python merge_leagues.py
 
       - name: Send VIP Email Alerts
         env:
@@ -91,7 +91,7 @@ jobs:
         run: |
           git config user.name "IceMetric Core"
           git config user.email "actions@github.com"
-          git add weights*.json shadow_*.json sent_vip_ids.json vip_snapshots.json
+          git add weights*.json shadow_*.json sent_vip_ids.json vip_snapshots.json team_logo_urls.json
           git diff --staged --quiet || (git commit -m "Update weights & shadow leagues" && git pull --rebase -X ours && git push)
 
       - name: Push data.json and vip.json to Public Repo
