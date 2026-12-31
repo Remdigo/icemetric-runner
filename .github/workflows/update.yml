@@ -69,9 +69,6 @@ jobs:
       - name: Run Shadow Trainer (KHL & AHL)
         run: python shadow_leagues.py
 
-      - name: Run Shadow Europe (LIIGA & EU)
-        run: python shadow_europe.py
-
       - name: Fetch Universal Upcoming Schedule (All Leagues)
         run: python universal_schedule.py
 
