@@ -35,10 +35,9 @@ jobs:
           token: ${{ secrets.CORE_ACCESS_TOKEN }}
           path: public_repo
 
-      - name: Copy current data.json and vip.json for archive
+      - name: Copy current data.json for archive
         run: |
           if [ -f public_repo/data.json ]; then cp public_repo/data.json data.json; fi
-          if [ -f public_repo/vip.json ]; then cp public_repo/vip.json vip.json; fi
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -56,7 +55,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install requests beautifulsoup4 playwright
+          pip install requests beautifulsoup4 playwright cryptography
           if [ "${{ steps.cache-deps.outputs.cache-hit }}" != 'true' ]; then
             playwright install chromium
           fi
@@ -76,6 +75,8 @@ jobs:
         run: python fetch_logos.py
 
       - name: Merge All Leagues into Vitrina
+        env:
+          VIP_CRYPT_KEY: ${{ secrets.VIP_CRYPT_KEY }}
         run: python merge_leagues.py
 
       - name: Send VIP Email Alerts
@@ -84,19 +85,20 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
         run: python vip_mailer_v44.py
 
-      - name: Save weights in Private Core
+      - name: Save weights and VIP in Private Core
         run: |
           git config user.name "IceMetric Core"
           git config user.email "actions@github.com"
-          git add weights*.json shadow_*.json sent_vip_ids.json vip_snapshots.json team_logo_urls.json
-          git diff --staged --quiet || (git commit -m "Update weights & shadow leagues" && git pull --rebase -X ours && git push)
+          git add weights*.json shadow_*.json sent_vip_ids.json vip_snapshots.json team_logo_urls.json vip.json
+          git diff --staged --quiet || (git commit -m "Update weights, shadow leagues & VIP" && git pull --rebase -X ours && git push)
 
-      - name: Push data.json and vip.json to Public Repo
+      - name: Push data.json and encrypted vip.enc to Public Repo
         run: |
           cp data.json public_repo/data.json
-          cp vip.json public_repo/vip.json
+          cp vip.enc public_repo/vip.enc
           cd public_repo
           git config user.name "IceMetric Bot"
           git config user.email "actions@github.com"
-          git add data.json vip.json logos/
-          git diff --staged --quiet || (git commit -m "Update multi-league & VIP data" && git pull --rebase -X ours && git push)
+          git rm -f --ignore-unmatch vip.json
+          git add data.json vip.enc logos/
+          git diff --staged --quiet || (git commit -m "Update multi-league & encrypted VIP data" && git pull --rebase -X ours && git push)
