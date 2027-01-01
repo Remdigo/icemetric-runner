@@ -92,13 +92,14 @@ jobs:
           git add weights*.json shadow_*.json sent_vip_ids.json vip_snapshots.json team_logo_urls.json vip.json
           git diff --staged --quiet || (git commit -m "Update weights, shadow leagues & VIP" && git pull --rebase -X ours && git push)
 
-      - name: Push data.json and encrypted vip.enc to Public Repo
+      - name: Push data.json, preview and encrypted vip.enc to Public Repo
         run: |
           cp data.json public_repo/data.json
           cp vip.enc public_repo/vip.enc
+          if [ -f vip_preview.json ]; then cp vip_preview.json public_repo/vip_preview.json; fi
           cd public_repo
           git config user.name "IceMetric Bot"
           git config user.email "actions@github.com"
           git rm -f --ignore-unmatch vip.json
-          git add data.json vip.enc logos/
+          git add data.json vip.enc vip_preview.json logos/
           git diff --staged --quiet || (git commit -m "Update multi-league & encrypted VIP data" && git pull --rebase -X ours && git push)
