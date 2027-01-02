@@ -89,13 +89,13 @@ jobs:
         run: |
           git config user.name "IceMetric Core"
           git config user.email "actions@github.com"
-          git add weights*.json shadow_*.json sent_vip_ids.json vip_snapshots.json team_logo_urls.json vip.json
+          git add weights*.json shadow_*.json archive_*.json sent_vip_ids.json vip_snapshots.json team_logo_urls.json vip.json
           git diff --staged --quiet || (git commit -m "Update weights, shadow leagues & VIP" && git pull --rebase -X ours && git push)
 
       - name: Push data.json, preview and encrypted vip.enc to Public Repo
         run: |
           cp data.json public_repo/data.json
-          cp vip.enc public_repo/vip.enc
+          if [ -f vip.enc ]; then cp vip.enc public_repo/vip.enc; fi
           if [ -f vip_preview.json ]; then cp vip_preview.json public_repo/vip_preview.json; fi
           cd public_repo
           git config user.name "IceMetric Bot"
